@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Fleet Risk - Sign Up</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <h1>Create Account</h1>
+        <form id="signupForm">
+            <input type="text" id="username" placeholder="Full Name" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <select id="role">
+    <option value="driver">Driver</option>
+    <option value="admin">Fleet Manager</option>
+    <option value="insurance">Insurance Partner</option> </select>
+            </select>
+            <button type="submit">Register</button>
+        </form>
+        <p><a href="/">Back to Login</a></p>
+    </div>
+    <script>
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const response = await fetch('/api/signup', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value,
+                    role: document.getElementById('role').value
+                })
+            });
+            if (response.ok) { 
+                alert("Account created! Now please log in.");
+                window.location.href = '/'; 
+            } else { alert("Error: User might already exist."); }
+        });
+    </script>
+</body>
+</html>

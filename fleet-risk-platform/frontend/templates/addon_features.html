@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FleetSafe AI | Predictive Fleet Risk Intelligence</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* Palette */
+            --primary: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --light: #f8fafc;
+            --white: #ffffff;
+            
+            /* Glassmorphism */
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            
+            /* Layout */
+            --sidebar-width: 260px;
+            --header-height: 60px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: var(--dark);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- Sidebar --- */
+        #sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--dark) 0%, #111827 100%);
+            color: var(--secondary);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            border-right: 1px solid rgba(255,255,255,0.05);
+            z-index: 10;
+        }
+
+        .brand {
+            color: var(--white);
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .brand i { color: var(--primary); }
+        
+        .tagline {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-bottom: 2.5rem;
+            line-height: 1.4;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item {
+            padding: 0.85rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--white);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+
+        .nav-item i { width: 20px; text-align: center; }
+
+        /* --- Main Content --- */
+        #main-content {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            scroll-behavior: smooth;
+        }
+
+        .page-view {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: fadeIn 0.4s ease-out forwards;
+            display: none; /* JS toggles this */
+        }
+
+        .page-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 0.25rem;
+        }
+
+        .page-subtitle {
+            font-size: 0.875rem;
+            color: var(--secondary);
+        }
+
+        /* --- Components: Cards --- */
+        .grid-dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            box-shadow: var(--glass-shadow);
+            transition: transform 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--secondary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        /* --- Map Section --- */
+        .map-container {
+            height: 400px;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: var(--glass-shadow);
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+            background: #e2e8f0;
+        }
+
+        #map { height: 100%; width: 100%; }
+
+        /* Map Truck Icon Styles */
+        .truck-icon-container {
+            background: transparent;
+            border: none;
+        }
+        .truck-icon {
+            font-size: 20px;
+            color: var(--primary);
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            transition: transform 0.5s linear; /* Smooth movement */
+        }
+        .truck-icon.moving-fast { color: var(--danger); }
+        .truck-icon.moving-normal { color: var(--success); }
+
+        /* --- Risk Panels --- */
+        .risk-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .panel-title { font-weight: 600; font-size: 1.1rem; }
+
+        /* Driver Items */
+        .driver-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 0.75rem;
+        }
+
+        .driver-info h4 { font-size: 0.9rem; font-weight: 600; }
+        .driver-info p { font-size: 0.75rem; color: var(--secondary); }
+
+        .risk-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .risk-high { background: #fee2e2; color: #991b1b; }
+        .risk-med { background: #ffedd5; color: #9a3412; }
+        .risk-low { background: #d1fae5; color: #065f46; }
+
+        /* --- Driver Table (Driver Page) --- */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .data-table th {
+            text-align: left;
+            padding: 1rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--secondary);
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+        }
+
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover { background: #f8fafc; }
+
+        /* --- Vehicle Cards --- */
+        .vehicle-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 1s ease-in-out;
+            animation: pulse-bar 2s infinite;
+        }
+
+        @keyframes pulse-bar {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; box-shadow: 0 0 10px var(--primary); }
+            100% { opacity: 0.8; }
+        }
+
+        /* --- Code Block (AI Logs) --- */
+        .code-panel {
+            background: #0f172a;
+            color: #a5b4fc;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            position: relative;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .code-key { color: #38bdf8; }
+        .code-string { color: #a5f3fc; }
+        .code-number { color: #f472b6; }
+        .code-bool { color: #fcd34d; }
+
+        /* --- Insurance Claim Page Specifics --- */
+        .claim-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            background: var(--white);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--glass-shadow);
+        }
+
+        .claim-id {
+            font-family: 'JetBrains Mono', monospace;
+            background: #f1f5f9;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.8rem;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 24px;
+            bottom: -24px;
+            width: 2px;
+            background: #e2e8f0;
+        }
+
+        .timeline-item:last-child::before { display: none; }
+
+        .timeline-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--white);
+            border: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: var(--primary);
+            z-index: 1;
+        }
+
+        .timeline-content {
+            background: var(--white);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            flex: 1;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        /* --- Advanced Report Modal --- */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 2rem;
+            overflow-y: auto;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .a4-paper {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 25mm;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin-bottom: 2rem;
+            position: relative;
+            font-family: 'Times New Roman', Times, serif;
+            color: #111;
+        }
+
+        .report-header {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+
+        .report-seal {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .report-sub {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .report-section {
+            margin-bottom: 30px;
+        }
+
+        .report-section-title {
+            font-weight: 700;
+            text-transform: uppercase;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .report-row {
+            display: flex;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .report-label {
+            width: 180px;
+            font-weight: 700;
+        }
+
+        .report-value {
+            flex: 1;
+        }
+
+        .verdict-box {
+            border: 3px double #000;
+            padding: 20px;
+            text-align: center;
+            margin-top: 40px;
+            background: #fdfbf7;
+        }
+
+        .verdict-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-decoration: underline;
+        }
+
+        .verdict-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #b91c1c;
+        }
+
+        .close-modal-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #333;
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Helpers */
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .gap-2 { gap: 0.5rem; }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.4);
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            color: var(--secondary);
+        }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <nav id="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-satellite-dish"></i>
+            FleetSafe AI
+        </div>
+        <div class="tagline">Predictive Fleet Risk Intelligence &<br>Insurance Exposure Insights</div>
+        
+        <ul class="nav-menu">
+            <li class="nav-item active" onclick="switchView('dashboard')">
+                <i class="fa-solid fa-chart-line"></i> Dashboard
+            </li>
+            <li class="nav-item" onclick="switchView('drivers')">
+                <i class="fa-solid fa-user-group"></i> Drivers
+            </li>
+            <li class="nav-item" onclick="switchView('vehicles')">
+                <i class="fa-solid fa-truck-fast"></i> Vehicles
+            </li>
+            <li class="nav-item" onclick="switchView('insurance')">
+                <i class="fa-solid fa-file-shield"></i> Insurance Claims
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content">
+
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard" class="page-view active">
+            <div class="section-header">
+                <h1 class="page-title">Executive Dashboard</h1>
+                <p class="page-subtitle">Real-time fleet overview and risk assessment</p>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid-dashboard">
+                <div class="card">
+                    <div class="kpi-title">Vehicles Moving</div>
+                    <div class="kpi-value" id="kpi-moving">42</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 78%; background: var(--success);"></div></div>
+                </div>
+                <div class="card">
+                    <div class="kpi-title">Vehicles Halted</div>
+                    <div class="kpi-value" id="kpi-halted">8</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 22%; background: var(--warning);"></div></div>
+                </div>
+                <div class="card">
+                    <div class="kpi-title">Claim Probability</div>
+                    <div class="kpi-value text-danger" id="kpi-prob">12.4%</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 12.4%; background: var(--danger);"></div></div>
+                </div>
+                <div class="card">
+                    <div class="kpi-title">Premium Exposure</div>
+                    <div class="kpi-value">₹8.2L</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 45%;"></div></div>
+                </div>
+            </div>
+
+            <!-- Map Section -->
+            <div class="card" style="margin-bottom: 1.5rem; padding: 0.5rem;">
+                <div style="padding: 0.5rem 1rem; display:flex; justify-content:space-between; align-items:center;">
+                    <h3 class="panel-title">Live Fleet Movement</h3>
+                    <span class="text-success" style="font-size:0.8rem;"><i class="fa-solid fa-circle fa-2xs fa-beat"></i> Live Updates</span>
+                </div>
+                <div class="map-container">
+                    <div id="map"></div>
+                </div>
+            </div>
+
+            <!-- Risk Panels -->
+            <div class="risk-grid">
+                <!-- Accident Prone Drivers -->
+                <div class="card">
+                    <div class="panel-header">
+                        <div class="panel-title">High Risk Drivers</div>
+                        <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">View All</button>
+                    </div>
+                    <div id="dashboard-driver-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- AI Alerts -->
+                <div class="card">
+                    <div class="panel-header">
+                        <div class="panel-title">AI Coaching Alerts</div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div class="driver-item" style="background: #fef2f2; border-color: #fecaca;">
+                            <div>
+                                <h4 style="color: #991b1b;">Driver D102</h4>
+                                <p style="color: #ef4444;">Nearing fatigue threshold. Recommend micro-break within 30 mins.</p>
+                            </div>
+                            <i class="fa-solid fa-triangle-exclamation text-danger"></i>
+                        </div>
+                        <div class="driver-item" style="background: #fffbeb; border-color: #fde68a;">
+                            <div>
+                                <h4 style="color: #92400e;">Route Optimization</h4>
+                                <p style="color: #d97706;">Heavy traffic detected on NH48. Suggest alternate route.</p>
+                            </div>
+                            <i class="fa-solid fa-route text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DRIVERS VIEW -->
+        <div id="drivers" class="page-view">
+            <div class="section-header">
+                <h1 class="page-title">Driver Intelligence</h1>
+                <p class="page-subtitle">Behavioral analysis and risk scoring</p>
+            </div>
+
+            <div class="grid-dashboard" style="grid-template-columns: 2fr 1fr;">
+                <div class="card">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Driver Risk Matrix</h3>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Risk Score</th>
+                                <th>Fatigue Level</th>
+                                <th>Premium Impact</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driver-table-body">
+                            <!-- Populated JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card" style="background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Focus: Amit Sharma</h3>
+                    </div>
+                    <div style="text-align: center; margin-bottom: 1.5rem;">
+                        <div style="width: 80px; height: 80px; background: #e2e8f0; border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #64748b;">
+                            <i class="fa-regular fa-user"></i>
+                        </div>
+                        <h2 style="font-size: 1.25rem; font-weight: 700;">Amit Sharma</h2>
+                        <p class="text-secondary">6 Years Experience</p>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                        <div style="background: #fee2e2; padding: 1rem; border-radius: 0.5rem; text-align: center;">
+                            <div class="text-danger" style="font-weight: 700; font-size: 1.5rem;">78</div>
+                            <div style="font-size: 0.75rem; color: #991b1b;">Risk Score</div>
+                        </div>
+                        <div style="background: #ffedd5; padding: 1rem; border-radius: 0.5rem; text-align: center;">
+                            <div class="text-warning" style="font-weight: 700; font-size: 1.5rem;">High</div>
+                            <div style="font-size: 0.75rem; color: #9a3412;">Fatigue Risk</div>
+                        </div>
+                    </div>
+
+                    <div style="background: #f0f9ff; padding: 1rem; border-radius: 0.5rem; border: 1px dashed #38bdf8;">
+                        <h4 style="font-size: 0.85rem; color: #0369a1; margin-bottom: 0.5rem;"><i class="fa-solid fa-robot"></i> AI Coaching Suggestion</h4>
+                        <p style="font-size: 0.8rem; color: #0c4a6e; line-height: 1.4;">
+                            Frequent harsh braking detected. Recommend module #4: "Anticipatory Driving" to reduce premium impact by up to 8%.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VEHICLES VIEW -->
+        <div id="vehicles" class="page-view">
+            <div class="section-header">
+                <h1 class="page-title">Vehicle Intelligence</h1>
+                <p class="page-subtitle">Fleet health and predictive maintenance</p>
+            </div>
+
+            <div class="vehicle-grid" id="vehicle-grid">
+                <!-- Filled by JS -->
+            </div>
+
+            <div class="grid-dashboard" style="grid-template-columns: 1fr 1fr; margin-top: 1.5rem;">
+                <div class="card">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Predictive Maintenance</h3>
+                    </div>
+                    <div class="flex-between mb-2">
+                        <span>Vehicle Status</span>
+                        <span class="risk-badge risk-med">Attention Required</span>
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; margin: 1.5rem 0;">
+                        <div style="flex: 1; text-align: center; opacity: 0.5;">
+                            <div style="font-size: 0.75rem;">Now</div>
+                            <div style="height: 4px; background: #cbd5e1; margin-top: 0.5rem;"></div>
+                        </div>
+                        <div style="flex: 1; text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--warning); font-weight: bold;">30 Days</div>
+                            <div style="height: 4px; background: var(--warning); margin-top: 0.5rem;"></div>
+                            <div style="font-size: 0.7rem; margin-top: 0.25rem;">Brake Wear</div>
+                        </div>
+                        <div style="flex: 1; text-align: center; opacity: 0.5;">
+                            <div style="font-size: 0.75rem;">60 Days</div>
+                            <div style="height: 4px; background: #cbd5e1; margin-top: 0.5rem;"></div>
+                        </div>
+                    </div>
+
+                    <div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem;">
+                        <div class="flex-between">
+                            <strong>Est. Maintenance Cost</strong>
+                            <span class="font-mono">₹18,000</span>
+                        </div>
+                        <div class="flex-between mt-4">
+                            <strong>Premium Impact</strong>
+                            <span class="text-success">-6%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card code-panel">
+                    <div style="color: #64748b; margin-bottom: 1rem;">// AI Maintenance Agent Reasoning</div>
+                    <div>
+<span class="code-key">"maintenance_agent"</span>: {<br>
+&nbsp;&nbsp;<span class="code-key">"vehicle_id"</span>: <span class="code-string">"MH12AB4521"</span>,<br>
+&nbsp;&nbsp;<span class="code-key">"sensor_data"</span>: {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"brake_pad_width_mm"</span>: <span class="code-number">3.2</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"vibration_hz"</span>: <span class="code-number">45</span><br>
+&nbsp;&nbsp;},<br>
+&nbsp;&nbsp;<span class="code-key">"decision"</span>: <span class="code-string">"SCHEDULE_SERVICE"</span>,<br>
+&nbsp;&nbsp;<span class="code-key">"confidence"</span>: <span class="code-number">0.92</span>,<br>
+&nbsp;&nbsp;<span class="code-key">"recommendation"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-string">"Replace front brake pads"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-string">"Check wheel alignment"</span><br>
+&nbsp;&nbsp;]<br>
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INSURANCE VIEW -->
+        <div id="insurance" class="page-view">
+            <div class="section-header">
+                <h1 class="page-title">Insurance Claim Intelligence</h1>
+                <p class="page-subtitle">Automated FNOL and Fraud Detection</p>
+            </div>
+
+            <div class="claim-header">
+                <div>
+                    <div class="flex-between" style="justify-content: flex-start; gap: 1rem; margin-bottom: 0.5rem;">
+                        <h2 style="font-size: 1.25rem; font-weight: 700;">Accident Summary</h2>
+                        <span class="claim-id">INS-2026-0098</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: auto auto auto; gap: 2rem; font-size: 0.9rem;">
+                        <div>
+                            <span class="text-secondary">Vehicle</span><br>
+                            <strong>MH12 AB 4521</strong>
+                        </div>
+                        <div>
+                            <span class="text-secondary">Driver</span><br>
+                            <strong>Amit Sharma</strong>
+                        </div>
+                        <div>
+                            <span class="text-secondary">Location</span><br>
+                            <strong>NH48, Pune</strong>
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="risk-badge risk-high" style="display: inline-block; font-size: 0.9rem;">SEVERITY: HIGH</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--secondary);">12 Jan 2026 18:42 IST</div>
+                </div>
+            </div>
+
+            <div class="grid-dashboard" style="grid-template-columns: 1fr 1fr;">
+                <div class="card">
+                    <div class="panel-header">
+                        <h3 class="panel-title">AI Cause Analysis</h3>
+                        <span class="text-success font-mono">Conf: 91%</span>
+                    </div>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem;">
+                        <li class="flex-between">
+                            <span><i class="fa-solid fa-gauge-high text-danger" style="margin-right: 0.5rem;"></i> Over-speeding</span>
+                            <span class="font-mono text-danger">82 km/h</span>
+                        </li>
+                        <li class="flex-between">
+                            <span><i class="fa-solid fa-road-spikes text-warning" style="margin-right: 0.5rem;"></i> Sudden Braking</span>
+                            <span class="font-mono">Confirmed</span>
+                        </li>
+                        <li class="flex-between">
+                            <span><i class="fa-solid fa-bezier-curve text-warning" style="margin-right: 0.5rem;"></i> Lane Departure</span>
+                            <span class="font-mono">Confirmed</span>
+                        </li>
+                    </ul>
+
+                    <div class="panel-header" style="margin-top: 2rem;">
+                        <h3 class="panel-title">Evidence Timeline</h3>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <div class="timeline-item">
+                            <div class="timeline-icon">GPS</div>
+                            <div class="timeline-content">
+                                <div class="flex-between"><strong>Speed Spike</strong> <span class="text-secondary text-sm">T-30s</span></div>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon">IMU</div>
+                            <div class="timeline-content">
+                                <div class="flex-between"><strong>Hard Braking</strong> <span class="text-secondary text-sm">T-3s</span></div>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon" style="border-color: var(--danger); color: var(--danger);">ACC</div>
+                            <div class="timeline-content" style="border-left: 3px solid var(--danger);">
+                                <div class="flex-between"><strong>Impact Detected</strong> <span class="text-secondary text-sm">T+0s</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="display: flex; flex-direction: column;">
+                    <div class="panel-header">
+                        <h3 class="panel-title">AI Agent Logs</h3>
+                    </div>
+                    <div class="code-panel" style="flex: 1;">
+<span class="code-key">"claim_decision_tree"</span>: {<br>
+&nbsp;&nbsp;<span class="code-key">"telemetry_check"</span>: <span class="code-bool">true</span>,<br>
+&nbsp;&nbsp;<span class="code-key">"fraud_risk_score"</span>: <span class="code-number">0.18</span>,<br>
+&nbsp;&nbsp;<span class="code-key">"fraud_verdict"</span>: <span class="code-string">"LOW_RISK"</span>,<br>
+&nbsp;&nbsp;<span class="code-key">"damages"</span>: {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"bumper_front"</span>: <span class="code-string">"SEVERE"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"windshield"</span>: <span class="code-string">"CRACKED"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"engine"</span>: <span class="code-string">"OK"</span><br>
+&nbsp;&nbsp;},<br>
+&nbsp;&nbsp;<span class="code-key">"financials"</span>: {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"repair_cost"</span>: <span class="code-number">245000</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"vehicle_idv"</span>: <span class="code-number">780000</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-key">"recommended_settlement"</span>: <span class="code-number">210000</span><br>
+&nbsp;&nbsp;},<br>
+&nbsp;&nbsp;<span class="code-key">"final_decision"</span>: <span class="code-string">"APPROVE_CLAIM"</span><br>
+}
+                    </div>
+                    
+                    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 1rem; border-radius: 0.5rem; margin-top: 1rem; display: flex; justify-content: space-between; align-items: center;" id="approval-box">
+                        <div id="approval-status">
+                            <h4 class="text-success"><i class="fa-solid fa-check-circle"></i> AI Decision: APPROVE</h4>
+                            <p style="font-size: 0.8rem; color: #065f46;">Confidence: 94% | Settlement: ₹2,10,000</p>
+                        </div>
+                        <div id="approval-actions">
+                            <button class="btn btn-primary" onclick="approveClaim()">Approve</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for Legal Report -->
+    <div id="reportModal" class="modal-backdrop">
+        <div class="a4-paper">
+            <button class="close-modal-btn" onclick="closeReport()">&times;</button>
+            
+            <div class="report-header">
+                <div class="report-seal">Official Accident Investigation Report</div>
+                <div class="report-sub">FleetSafe Insurance & Risk Management Bureau</div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
+                <div>
+                    <strong>Date:</strong> 13 January 2026<br>
+                    <strong>Location:</strong> Pune, India
+                </div>
+                <div style="text-align: right;">
+                    <strong>Case No:</strong> INS-2026-0098<br>
+                    <strong>Ref:</strong> MH-PUN-CR-882
+                </div>
+            </div>
+
+            <div class="report-section">
+                <div class="report-section-title">1. Incident Overview</div>
+                <div class="report-row">
+                    <div class="report-label">Vehicle ID:</div>
+                    <div class="report-value">MH12 AB 4521 (Commercial Truck)</div>
+                </div>
+                <div class="report-row">
+                    <div class="report-label">Registered Driver:</div>
+                    <div class="report-value">Amit Sharma (License: MH-14-20180092)</div>
+                </div>
+                <div class="report-row">
+                    <div class="report-label">Incident Time:</div>
+                    <div class="report-value">12 Jan 2026, 18:42 IST</div>
+                </div>
+                <div class="report-row">
+                    <div class="report-label">Incident Location:</div>
+                    <div class="report-value">National Highway 48, Pune Corridor (Geo: 18.5204, 73.8567)</div>
+                </div>
+            </div>
+
+            <div class="report-section">
+                <div class="report-section-title">2. Telemetry & Sensor Analysis</div>
+                <p style="line-height: 1.5; margin-bottom: 10px;">
+                    Digital forensics of the On-Board Diagnostics (OBD) and accelerometer data indicates the following sequence of events:
+                </p>
+                <ul style="list-style-type: square; margin-left: 20px; line-height: 1.6;">
+                    <li><strong>Velocity Violation:</strong> Vehicle was traveling at 82 km/h in a designated 50 km/h zone immediately prior to impact.</li>
+                    <li><strong>Late Reaction:</strong> Braking sequence initiated only 0.8 seconds before impact, suggesting driver inattention.</li>
+                    <li><strong>Lane Discipline:</strong> Unsignaled lane departure detected 3 seconds prior to collision.</li>
+                </ul>
+            </div>
+
+            <div class="report-section">
+                <div class="report-section-title">3. Liability Determination</div>
+                <p style="line-height: 1.5;">
+                    Based on the triangulation of GPS data, dashcam footage, and ECU logs, the automated investigation system concludes that the primary cause of the accident was <strong>Human Error</strong>.
+                </p>
+                <div class="report-row" style="margin-top: 15px;">
+                    <div class="report-label">Fraud Risk:</div>
+                    <div class="report-value">Low (18%) - Telemetry matches claimant description.</div>
+                </div>
+                <div class="report-row">
+                    <div class="report-label">Mechanical Fault:</div>
+                    <div class="report-value">Negative. Brakes and steering were fully functional.</div>
+                </div>
+            </div>
+
+            <div class="verdict-box">
+                <div class="verdict-title">OFFICIAL FINDING</div>
+                <div class="verdict-text">FAULT IN DRIVER</div>
+                <div style="font-size: 0.9rem; margin-top: 5px;">(Gross Negligence: Speeding)</div>
+            </div>
+
+            <div style="margin-top: 50px; display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                    <div style="border-bottom: 1px solid #000; width: 200px; margin-bottom: 5px;"></div>
+                    <div style="font-size: 0.8rem;">Digital Signature / AI Auditor</div>
+                </div>
+                <div style="text-align: center;">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=FleetSafe-Claim-INS20260098-APPROVED" alt="QR Verification">
+                    <div style="font-size: 0.7rem; margin-top: 5px;">Scan to Verify</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // --- Data Models (from PDF) ---
+        const drivers = [
+            { name: "Amit Sharma", risk: 78, prob: "28%", coach: "Reduce overspeeding", status: "high" },
+            { name: "Neha Verma", risk: 42, prob: "6%", coach: "Maintain consistent braking", status: "low" },
+            { name: "Rohit Patil", risk: 88, prob: "41%", coach: "Immediate rest required", status: "high" },
+            { name: "Suresh Naik", risk: 69, prob: "18%", coach: "Avoid night driving cycles", status: "med" },
+            { name: "Vikas Deshmukh", risk: 33, prob: "4%", coach: "Good driving pattern", status: "low" }
+        ];
+
+        const vehicles = [
+            { id: "MH12AB4521", type: "Truck", eta: "2h 10m", progress: 75, status: "Moving" },
+            { id: "MH14CD9821", type: "Truck", eta: "--", progress: 0, status: "Halted" },
+            { id: "MH10XY3344", type: "Van", eta: "1h 25m", progress: 45, status: "Moving" },
+            { id: "MH09KL7788", type: "Bus", eta: "3h 40m", progress: 20, status: "Moving" }
+        ];
+
+        // --- View Navigation ---
+        let mapInitialized = false;
+        let map = null;
+        let truckMarkers = [];
+
+        function switchView(viewId) {
+            // Update Sidebar
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            // Hide all pages
+            document.querySelectorAll('.page-view').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            // Show selected page
+            const target = document.getElementById(viewId);
+            target.classList.add('active');
+
+            // Init Map if dashboard and not inited
+            if (viewId === 'dashboard' && !mapInitialized) {
+                setTimeout(initMap, 100); 
+            } else if (viewId === 'dashboard' && mapInitialized) {
+                setTimeout(() => map.invalidateSize(), 100);
+            }
+        }
+
+        // --- Render Functions ---
+
+        function renderDrivers() {
+            const list = document.getElementById('dashboard-driver-list');
+            const table = document.getElementById('driver-table-body');
+            
+            // Dashboard List (Top 3)
+            list.innerHTML = drivers.slice(0, 3).map(d => `
+                <div class="driver-item">
+                    <div class="driver-info">
+                        <h4>${d.name}</h4>
+                        <p>${d.coach}</p>
+                    </div>
+                    <span class="risk-badge risk-${d.status}">Risk: ${d.risk}</span>
+                </div>
+            `).join('');
+
+            // Full Table
+            table.innerHTML = drivers.map(d => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 500;">${d.name}</div>
+                    </td>
+                    <td>
+                        <div class="risk-badge risk-${d.status}" style="width: fit-content;">${d.risk}</div>
+                    </td>
+                    <td>${d.status === 'high' ? 'Critical' : d.status === 'med' ? 'Moderate' : 'Normal'}</td>
+                    <td class="${d.status === 'high' ? 'text-danger' : 'text-success'}">
+                        ${d.status === 'high' ? '+12%' : '-4%'}
+                    </td>
+                    <td><i class="fa-solid fa-circle fa-2xs" style="color: ${d.status === 'high' ? 'red' : 'green'}"></i></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderVehicles() {
+            const grid = document.getElementById('vehicle-grid');
+            grid.innerHTML = vehicles.map(v => `
+                <div class="card">
+                    <div class="flex-between">
+                        <h3 class="panel-title">${v.id}</h3>
+                        <span class="risk-badge" style="background: #f1f5f9; color: #64748b;">${v.type}</span>
+                    </div>
+                    <div class="flex-between mt-4 mb-2">
+                        <span class="text-secondary" style="font-size: 0.8rem;">Status: ${v.status}</span>
+                        <span class="font-mono" style="font-size: 0.9rem;">ETA: ${v.eta}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${v.progress}%; background: ${v.progress === 0 ? '#cbd5e1' : 'var(--primary)'};"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- Map Initialization ---
+        function initMap() {
+            // Centered on India roughly
+            map = L.map('map').setView([20.5937, 78.9629], 5);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Initial Truck Locations
+            const trucks = [
+                { lat: 19.0760, lng: 72.8777, dir: [0.001, 0.001], speed: 'normal' }, // Mumbai
+                { lat: 28.7041, lng: 77.1025, dir: [-0.001, 0.0005], speed: 'normal' }, // Delhi
+                { lat: 12.9716, lng: 77.5946, dir: [0.0005, -0.001], speed: 'fast' }, // Bangalore
+                { lat: 18.5204, lng: 73.8567, dir: [0.002, 0.001], speed: 'fast' }, // Pune
+                { lat: 22.5726, lng: 88.3639, dir: [-0.001, -0.001], speed: 'normal' }, // Kolkata
+                { lat: 21.1458, lng: 79.0882, dir: [0.001, -0.0005], speed: 'normal' }  // Nagpur
+            ];
+
+            trucks.forEach(t => {
+                const icon = L.divIcon({
+                    className: 'truck-icon-container',
+                    html: `<i class="fa-solid fa-truck-fast truck-icon moving-${t.speed}"></i>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+                
+                const marker = L.marker([t.lat, t.lng], { icon: icon }).addTo(map);
+                
+                // Store reference for animation
+                truckMarkers.push({
+                    marker: marker,
+                    lat: t.lat,
+                    lng: t.lng,
+                    dLat: t.dir[0],
+                    dLng: t.dir[1]
+                });
+            });
+
+            mapInitialized = true;
+            animateTrucks();
+        }
+
+        function animateTrucks() {
+            setInterval(() => {
+                truckMarkers.forEach(t => {
+                    t.lat += t.dLat;
+                    t.lng += t.dLng;
+                    
+                    // Simple bounce logic to keep them somewhat in view
+                    if(Math.random() > 0.95) t.dLat *= -1;
+                    if(Math.random() > 0.95) t.dLng *= -1;
+
+                    t.marker.setLatLng([t.lat, t.lng]);
+                });
+            }, 100); // 10 FPS smoothish animation
+        }
+
+        // --- Logic: Approve Claim & Generate Report ---
+        function approveClaim() {
+            const actionsDiv = document.getElementById('approval-actions');
+            
+            // Replace button with "View Report" button
+            actionsDiv.innerHTML = `
+                <button class="btn btn-outline" style="border-color: var(--success); color: var(--success);" onclick="openReport()">
+                    <i class="fa-solid fa-file-contract"></i> View Legal Report
+                </button>
+            `;
+            
+            // Add approved tag
+            const statusDiv = document.getElementById('approval-status');
+            statusDiv.innerHTML += `<div style="margin-top:0.5rem; font-size:0.75rem; color:var(--secondary);">Claim formally approved. Legal report generated.</div>`;
+        }
+
+        function openReport() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.add('open');
+        }
+
+        function closeReport() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.remove('open');
+        }
+
+        // --- Live Simulation Logic ---
+        function simulateData() {
+            const movingEl = document.getElementById('kpi-moving');
+            const haltedEl = document.getElementById('kpi-halted');
+            
+            setInterval(() => {
+                let moving = parseInt(movingEl.innerText);
+                let change = Math.random() > 0.5 ? 1 : -1;
+                if (moving > 45) change = -1;
+                if (moving < 38) change = 1;
+                movingEl.innerText = moving + change;
+                haltedEl.innerText = 50 - (moving + change);
+            }, 3000);
+        }
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDrivers();
+            renderVehicles();
+            simulateData();
+            initMap();
+        });
+
+    </script>
+</body>
+</html>

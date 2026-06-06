@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Risk Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-container">
+    <h1>Fleet Risk Platform</h1>
+    <form id="loginForm">
+        <input type="text" id="username" placeholder="Username" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+    <p>New user? <a href="/signup">Create an account</a></p>
+</div>
+
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async function(event) {
+        event.preventDefault();
+        
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            // Server validates the password and returns the correct dashboard link
+            window.location.href = (result.role === 'driver') ? '/driver_dashboard' : '/admin_dashboard';
+        } else {
+            // This prevents "random" names from logging in
+            alert(result.error || "Invalid username or password");
+        }
+    });
+</script>
+</body>
+</html>

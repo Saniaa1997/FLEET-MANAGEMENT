@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forensic Accident Report | Fleet Risk Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .report-header { border-bottom: 3px solid #2c3e50; margin-bottom: 20px; padding-bottom: 10px; }
+        .ai-verdict-box { 
+            background: #fdf2f2; border: 2px solid #e74c3c; padding: 20px; 
+            border-radius: 10px; margin: 20px 0; 
+        }
+        .metric-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .metric-table th, .metric-table td { 
+            border: 1px solid #ddd; padding: 12px; text-align: left; 
+        }
+        .metric-table th { background-color: #f8f9fa; }
+        .high-risk { color: #e74c3c; font-weight: bold; }
+        .forensic-stamp { 
+            text-transform: uppercase; font-weight: 800; color: #7f8c8d; 
+            border: 3px solid #7f8c8d; display: inline-block; padding: 5px 15px;
+            transform: rotate(-5deg); margin-top: 20px;
+        }
+    </style>
+</head>
+<body class="report-body">
+    <div class="report-container" style="max-width: 800px; margin: 40px auto; background: white; padding: 40px; box-shadow: 0 0 20px rgba(0,0,0,0.1);">
+        
+        <div class="report-header">
+            <h1>Official Accident Forensic Report</h1>
+            <p><strong>Report ID:</strong> FRS-{{ data.trip_id }}</p>
+            <p><strong>Generated On:</strong> {{ data.time }}</p>
+        </div>
+
+        <section class="incident-summary">
+            <h3>Driver Information</h3>
+            <p><strong>Driver Name:</strong> {{ data.driver_name }}</p>
+            <p><strong>Employment Status:</strong> Active Duty</p>
+            <p><strong>Historical Reliability:</strong> Analyzed via DriverAI Baseline</p>
+        </section>
+
+        <div class="ai-verdict-box">
+            <h2 style="margin-top:0;">AI Forensic Verdict</h2>
+            <p style="font-size: 1.2em;"><strong>Primary Classification:</strong> 
+                <span class="high-risk">{{ data.verdict }}</span>
+            </p>
+            <p><strong>Assessment:</strong> {{ data.commentary }}</p>
+        </div>
+
+        <section class="raw-data">
+            <h3>Incident Telemetry (At Impact)</h3>
+            <table class="metric-table">
+    <thead>
+        <tr>
+            <th>Metric</th>
+            <th>Recorded Value</th>
+            <th>Safety Threshold</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Calculated Risk Score</td>
+            <td class="high-risk">{{ data.risk_score }}%</td>
+            <td>30.00%</td> </tr>
+        <tr>
+            <td>Simulated Drive Time</td>
+            <td>{{ data.sim_hours }} Hours</td>
+            <td>4.0 Hours</td>
+        </tr>
+        <tr>
+            <td>Manual Harsh Maneuvers</td>
+            <td>{{ data.events }} Events</td>
+            <td>3 Events</td>
+        </tr>
+        <tr>
+            <td>Baseline Deviation</td>
+            <td>{{ data.deviation }}</td>
+            <td>1.5x Mean</td>
+        </tr>
+    </tbody>
+</table>
+        </section>
+
+        <section class="forensic-notes">
+            <h3>Technical Commentary</h3>
+            <p>
+                The system detected non-linear fatigue progression correlates with 
+                <strong>{{ data.sim_hours }} hours</strong> of continuous operation. 
+                The <strong>{{ data.deviation }}x deviation</strong> from the driver's established baseline 
+                confirms a statistically significant change in behavior preceding the impact.
+            </p>
+        </section>
+
+        <div class="forensic-stamp">FOR INSURANCE AUDIT ONLY</div>
+        
+        <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
+            <button onclick="window.print()" class="action-btn" style="background:#2c3e50;">Export PDF</button>
+            <a href="/admin_dashboard" class="action-btn" style="background:#7f8c8d; text-decoration:none;">Back to Fleet View</a>
+        </div>
+    </div>
+</body>
+</html>
